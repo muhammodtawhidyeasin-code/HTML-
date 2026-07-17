@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CXOFB FIFA LIVE 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&family=Hind+Siliguri:wght@400;500;600&display=swap');
+
+  :root {
+    --gold: #FFD700;
+    --dark-gold: #B8860B;
+    --bg: #050810;
+    --card: #0a0f1e;
+    --card2: #0f1628;
+    --border: #1a2540;
+    --accent: #1a3a6e;
+    --text: #e8eaf0;
+    --muted: #7a8aaa;
+    --green: #00ff88;
+    --red: #ff4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Hind Siliguri', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* POPUP */
+  #popup-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+  #popup-box {
+    background: linear-gradient(135deg, #0a0f1e, #0f1a35);
+    border: 2px solid var(--gold);
+    border-radius: 16px; padding: 36px 28px; max-width: 360px; width: 90%;
+    text-align: center; position: relative;
+    box-shadow: 0 0 40px rgba(255,215,0,0.25);
+  }
+  #popup-close {
+    position: absolute; top: 12px; right: 14px;
+    background: none; border: none; color: var(--muted); font-size: 22px;
+    cursor: pointer; line-height: 1; transition: color 0.2s;
+  }
+  #popup-close:hover { color: var(--gold); }
+  #popup-box .fifa-icon { font-size: 48px; margin-bottom: 12px; }
+  #popup-box h2 { font-family: 'Orbitron', sans-serif; color: var(--gold); font-size: 18px; margin-bottom: 12px; }
+  #popup-box p { color: var(--text); font-size: 15px; line-height: 1.6; margin-bottom: 20px; }
+  .btn-join {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--gold), var(--dark-gold));
+    color: #000; font-weight: 700; padding: 12px 24px; border-radius: 30px;
+    text-decoration: none; font-size: 15px; font-family: 'Rajdhani', sans-serif;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-join:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(90deg, #040812 0%, #0a1628 50%, #040812 100%);
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 20px; text-align: center;
+    box-shadow: 0 2px 30px rgba(255,215,0,0.15);
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(18px, 5vw, 32px);
+    font-weight: 900;
+    background: linear-gradient(90deg, #FFD700, #fff, #FFD700);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+  }
+  header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--red); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px; margin-left: 10px;
+    font-family: 'Rajdhani', sans-serif; letter-spacing: 1px; vertical-align: middle;
+  }
+  .live-badge::before { content: ''; width: 7px; height: 7px; background: #fff; border-radius: 50%; animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* MAIN LAYOUT */
+  .main-wrap { max-width: 960px; margin: 0 auto; padding: 16px 12px; }
+
+  /* PLAYER */
+  .player-section {
+    background: #000; border-radius: 14px; overflow: hidden;
+    border: 1.5px solid var(--border); position: relative;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    margin-bottom: 16px;
+  }
+  .player-wrap { position: relative; background: #000; touch-action: none; user-select: none; }
+  video { width: 100%; display: block; max-height: 55vw; min-height: 200px; background: #000; }
+
+  /* Gesture overlays */
+  .gesture-left, .gesture-right { position: absolute; top: 0; bottom: 60px; width: 48%; z-index: 10; cursor: pointer; }
+  .gesture-left { left: 0; }
+  .gesture-right { right: 0; }
+
+  /* Custom controls */
+  .controls {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.9));
+    padding: 20px 14px 10px;
+    display: flex; align-items: center; gap: 10px; z-index: 15;
+  }
+  .ctrl-btn {
+    background: none; border: none; color: #fff; cursor: pointer;
+    padding: 6px; border-radius: 6px; font-size: 20px; line-height: 1;
+    transition: color 0.2s, background 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ctrl-btn:hover { color: var(--gold); background: rgba(255,255,255,0.1); }
+  .channel-now {
+    flex: 1; font-size: 13px; color: var(--muted);
+    font-family: 'Rajdhani', sans-serif; letter-spacing: 0.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Volume/Brightness indicator */
+  .indicator-bar {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.75); border-radius: 10px; padding: 10px 16px;
+    display: none; flex-direction: column; align-items: center; gap: 6px; z-index: 25; min-width: 120px;
+  }
+  .indicator-bar.show { display: flex; }
+  .indicator-label { font-size: 12px; color: #ccc; }
+  .indicator-track { width: 100px; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; }
+  .indicator-fill { height: 100%; background: var(--gold); border-radius: 3px; transition: width 0.1s; }
+
+  #brightness-overlay { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; border-radius: 14px; }
+  .loading-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.8); z-index: 20; }
+  .spinner { width: 44px; height: 44px; border: 3px solid rgba(255,215,0,0.2); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(0,0,0,0.9); z-index: 20; text-align: center; padding: 20px; }
+  .error-msg.show { display: flex; }
+  .error-msg span { font-size: 36px; }
+  .error-msg p { color: var(--muted); font-size: 14px; }
+
+  /* CATEGORY TABS */
+  .cat-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .cat-tab {
+    background: var(--card); border: 1.5px solid var(--border);
+    color: var(--muted); padding: 6px 14px; border-radius: 20px;
+    cursor: pointer; font-size: 13px; font-family: 'Rajdhani', sans-serif;
+    font-weight: 600; letter-spacing: 0.5px; transition: all 0.2s;
+  }
+  .cat-tab:hover, .cat-tab.active { background: var(--gold); color: #000; border-color: var(--gold); }
+
+  /* HORIZONTAL SLIDING CHANNEL LIST */
+  .channel-list {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .channel-list::-webkit-scrollbar { height: 5px; }
+  .channel-list::-webkit-scrollbar-track { background: transparent; }
+  .channel-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  .channel-item {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    cursor: pointer; transition: all 0.2s; position: relative;
+    overflow: hidden; width: 240px; flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+  .channel-item::before {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+    background: var(--border); transition: background 0.2s;
+  }
+  .channel-item:hover, .channel-item.active { border-color: var(--gold); background: var(--card2); box-shadow: 0 0 15px rgba(255,215,0,0.1); }
+  .channel-item.active::before { background: var(--gold); }
+
+  .ch-top { display: flex; align-items: center; gap: 10px; }
+  .ch-logo { width: 44px; height: 44px; border-radius: 8px; object-fit: contain; background: #0f1628; padding: 4px; flex-shrink: 0; }
+  .ch-info { flex: 1; min-width: 0; }
+  .ch-name { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-desc { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-badges { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
+  .badge { font-size: 9px; padding: 1px 6px; border-radius: 10px; font-family: 'Rajdhani', sans-serif; font-weight: 600; }
+  .badge-cat { background: var(--accent); color: #7eb3ff; }
+  .badge-premium { background: rgba(255,215,0,0.15); color: var(--gold); border: 1px solid rgba(255,215,0,0.3); }
+
+  .server-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .srv-btn {
+    background: var(--accent); border: 1px solid #1e4080;
+    color: #7eb3ff; font-size: 10px; padding: 3px 8px; border-radius: 5px;
+    cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 600;
+    transition: all 0.2s;
+  }
+  .srv-btn:hover, .srv-btn.active-srv { background: var(--gold); color: #000; border-color: var(--gold); }
+  .srv-btn.error-srv { background: rgba(255,68,68,0.15); color: var(--red); border-color: rgba(255,68,68,0.4); }
+
+  /* EFFECTIVE LOCALSTORAGE LIVE CHAT AREA */
+  .chat-box {
+      background: var(--card);
+      border-radius: 12px;
+      margin-top: 15px;
+      margin-bottom: 25px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+  }
+  .chat-header {
+      background: var(--card2);
+      padding: 12px 16px;
+      font-weight: bold;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 16px;
+  }
+  .chat-header i {
+      color: var(--gold);
+  }
+  .chat-messages {
+      height: 220px;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  
+  .msg {
+      background: var(--card2);
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 85%;
+      width: fit-content;
+      font-size: 14px;
+      word-break: break-word;
+      animation: fadeIn 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.03);
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  
+  .msg .user {
+      color: var(--gold);
+      font-weight: bold;
+      font-size: 12px;
+      margin-bottom: 2px;
+  }
+  .chat-input-area {
+      display: flex;
+      padding: 10px;
+      background: var(--card2);
+      gap: 8px;
+      border-top: 1px solid var(--border);
+  }
+  .chat-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 10px;
+      border-radius: 6px;
+      outline: none;
+      font-size: 14px;
+  }
+  .chat-input:focus {
+      border-color: var(--gold);
+  }
+  .chat-send-btn {
+      background: linear-gradient(135deg, var(--gold), var(--dark-gold));
+      border: none;
+      color: black;
+      padding: 0 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.2s;
+  }
+  .chat-send-btn:hover {
+      transform: scale(1.05);
+  }
+
+  .player-section:fullscreen { border-radius: 0; }
+  .player-section:fullscreen video { max-height: 100vh; min-height: 100vh; }
+  
+  @media (max-width: 480px) {
+    header h1 { font-size: 16px; letter-spacing: 1px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="popup-overlay">
+  <div id="popup-box">
+    <button id="popup-close" onclick="closePopup()">✕</button>
+    <div class="fifa-icon">⚽</div>
+    <h2>CXOFB FIFA LIVE 2026</h2>
+    <p>লাইভ খেলা দেখতে আমাদের চ্যানেলে অবশ্যই জয়েন করুন। সেরা স্ট্রিম কোয়ালিটি এবং আপডেট পেতে আমাদের সাথে থাকুন!</p>
+    <a href="https://t.me/CYBER_X_OF_BANGLADESHHH" target="_blank" class="btn-join">✈️ Join Our Channel</a>
+  </div>
+</div>
+
+<header>
+  <h1>⚽ CXOFB FIFA LIVE 2026 <span class="live-badge">LIVE</span></h1>
+  <p>FIFA World Cup 2026 · Live Streaming · HD Quality</p>
+</header>
+
+<div class="main-wrap">
+
+  <div class="player-section" id="player-section">
+    <div class="player-wrap" id="player-wrap">
+      <video id="player" playsinline></video>
+      <div id="brightness-overlay"></div>
+
+      <div class="gesture-left" id="gesture-left"></div>
+      <div class="gesture-right" id="gesture-right"></div>
+
+      <div class="indicator-bar" id="indicator">
+        <div class="indicator-label" id="indicator-label">Volume</div>
+        <div class="indicator-track"><div class="indicator-fill" id="indicator-fill"></div></div>
+      </div>
+
+      <div class="loading-wrap" id="loading"><div class="spinner"></div></div>
+
+      <div class="error-msg" id="error-msg">
+        <span>📡</span>
+        <strong>স্ট্রিম লোড হচ্ছে না</strong>
+        <p>অন্য সার্ভার ট্রাই করুন অথবা কিছুক্ষণ পর আবার চেষ্টা করুন</p>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl-btn" id="play-btn" onclick="togglePlay()" title="Play/Pause">▶</button>
+        <button class="ctrl-btn" id="mute-btn" onclick="toggleMute()" title="Mute/Unmute">🔊</button>
+        <span class="channel-now" id="channel-now">চ্যানেল সিলেক্ট করুন</span>
+        <button class="ctrl-btn" id="fs-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cat-tabs" id="cat-tabs"></div>
+
+  <div class="channel-list" id="channel-list"></div>
+
+  <div class="chat-box">
+      <div class="chat-header"><i class="fas fa-comments"></i> লাইভ পাবলিক চ্যাট রুম</div>
+      <div class="chat-messages" id="chatMessages">
+          <div class="msg"><div class="user">এডমিন</div>স্বাগতম! সবাই একসাথে খেলা দেখুন এবং চ্যাট করুন।</div>
+      </div>
+      <div class="chat-input-area">
+          <input type="text" class="chat-input" id="chatInput" placeholder="enter your message...">
+          <button class="chat-send-btn" id="chatSendBtn"><i class="fas fa-paper-plane"></i></button>
+      </div>
+  </div>
+
+</div>
+
+<footer>
+  <a href="https://t.me/CYBER_X_OF_BANGLADESHHH" target="_blank" class="footer-btn">✈️ JOIN OUR CHANNEL</a>
+  <p>© 2026 CYBER X OF BANGLADESH · All Rights Reserved</p>
+</footer>
+
+<script>
+// ─── CHANNEL DATA ───────────────────────────────────────────────────────────
+const CHANNELS = [
+  { id:2, name:"Somoy TV", url:"https://live.thebosstv.com:30443/dwlive/Somoy-TV/chunks.m3u8", logo:"https://i.postimg.cc/9QxJHzZR/somoy-tv-logo-png-seeklogo-536972.png", category:"News", description:"24/7 leading news coverage.", isPremium:false, alt:[] },
+  { id:1, name:"Bioscope", url:"https://d1kep4defqj6r1.cloudfront.net/out/v1/4e21d5a122c549289dd6feab259266e8/index_1.m3u8", logo:"https://i.postimg.cc/6phnrsxs/unnamed.png", category:"Entertainment", description:"Premium HD entertainment & live stream.", isPremium:false, alt:[] },
+  { id:10, name:"Toffee FIFA", url:"https://prod-cdn01-live.toffeelive.com/live/FIFA-2026-3/0/master_1750.m3u8?hdntl=Expires=1782866074~_GO=Generated~URLPrefix=aHR0cHM6Ly9wcm9kLWNkbjAxLWxpdmUudG9mZmVlbGl2ZS5jb20~Signature=AeQsclCGelVte2IiOGcwsJnkVmlh9kIGZARR9-eMUV_OPS2_vvtjSSYwO-FbiiXEh7epqBKkckq6D9zMuD4nm4j2BHQL", logo:"https://i.postimg.cc/TwttCL85/fifa-world-cup-2026-white-9ba8a004.png", category:"FIFA", description:"FIFA World Cup 2026 Live — Toffee CDN.", isPremium:true, alt:[] },
+  { id:3, name:"Winsports", url:"https://1nyaler.streamhostingcdn.top/stream/32/index.m3u8", logo:"https://i.postimg.cc/NFTrLSkZ/Win-Sports-nuevo-logo-svg.png", category:"Sports", description:"Live soccer & premier sports events.", isPremium:true, alt:[] },
+  { id:4, name:"Caze TV", url:"https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/1080p-vtt/index.m3u8", logo:"https://i.postimg.cc/bY5GRz8g/cazetv-logo-png-seeklogo-619708.png", category:"Sports", description:"Brazilian football & entertainment.", isPremium:false, alt:[] },
+  { id:5, name:"DAZN", url:"https://cz-pli2.hossainhridoy.workers.dev/proxy/https://cdn4.zohanayaan.com:1686/hls/deportesplus9.m3u8?md5=G-q1Wnf8j-7ZOTDHfSQyAQ&expires=1782753813", logo:"https://i.postimg.cc/Qtp6J6Kp/images.png", category:"Sports", description:"High-performance live sports stream.", isPremium:true, alt:[] },
+  
+  // ─── NEW M3U PLAYLIST CHANNELS ADDED HERE ─────────────────────────────────
+  { id:11, name:"TVRI sport", url:"http://103.148.44.38:8000/play/a05u/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:12, name:"Btv", url:"http://198.195.239.50:8095/btv/tracks-v1a1/mono.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:13, name:"TNS 1", url:"http://s.rocketdns.info:8080/live/monstercable/Dq6jjknxCr/3146.ts", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:14, name:"TNS 2", url:"http://s.rocketdns.info:8080/live/monstercable/Dq6jjknxCr/3145.ts", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:15, name:"Somoy", url:"https://live.thebosstv.com:30443/dwlive/Somoy-TV/chunks.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:16, name:"Unite 8 Sports 1 HD", url:"http://starhub.pro/live/farhat-3379/67897-913379/741567.ts", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:17, name:"Unite 8 Sports 2 HD", url:"http://212.102.34.8:9080/AndFlixHD/video.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:18, name:"TVP Sports", url:"https://1nyaler.streamhostingcdn.top/stream/89/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:19, name:"Bein Sports 1 720p", url:"https://1nyaler.streamhostingcdn.top/stream/23/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:20, name:"beIN SPORTS 1 UHD", url:"http://proxpanel.cc/h1wqD6CY/byxHYgX/707929", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:21, name:"M6", url:"https://tv.beyondtaxconsultants.com/api/robi/lps/http://151.80.18.177:86/M6_HD/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:22, name:"WIN Sports", url:"https://1nyaler.streamhostingcdn.top/stream/32/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:23, name:"FOX", url:"http://84.17.50.102/fox/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:24, name:"FS1", url:"http://fastshare1.com:8080/live/931461266/374152877/751354.ts?RKDYIPTV&token=rkdyiptv", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:25, name:"S Football", url:"http://rgkkw.live/live/1Aoen7elp5/IgMJ60tmAa/745149.ts", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:26, name:"T Sports HD", url:"https://trs1.aynaott.com/tsports/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:27, name:"PTV 4K", url:"http://starhub.pro/live/farhat-3379/67897-913379/89.ts", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:28, name:"DAZN 1", url:"https://1nyaler.streamhostingcdn.top/stream/94/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:29, name:"Telemundo", url:"https://nbculocallive.akamaized.net/hls/live/2037499/puertorico/stream1/master.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:30, name:"ESPN S1", url:"https://1nyaler.streamhostingcdn.top/stream/97/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:31, name:"ESPN S2", url:"http://186.33.40.97:8789/play/20", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:32, name:"D Sports", url:"https://1nyaler.streamhostingcdn.top/stream/106/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] },
+  { id:33, name:"Tudn Sports", url:"https://1nyaler.streamhostingcdn.top/stream/52/index.m3u8", logo:"https://assets.football-logos.cc/logos/tournaments/1500x1500/fifa-world-cup-2026--white.10e0b37b.png", category:"FIFA", description:"Live FIFA World Cup Stream", isPremium:true, alt:[] }
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let currentChannel = null;
+let currentServerIdx = 0;
+let hls = null;
+let isMuted = false;
+let brightness = 1.0;
+let autoRetryTimer = null;
+let filterCat = 'All';
+
+const video = document.getElementById('player');
+const loading = document.getElementById('loading');
+const errorMsg = document.getElementById('error-msg');
+const channelNow = document.getElementById('channel-now');
+const playBtn = document.getElementById('play-btn');
+const muteBtn = document.getElementById('mute-btn');
+const brightnessOverlay = document.getElementById('brightness-overlay');
+
+// ─── POPUP ──────────────────────────────────────────────────────────────────
+function closePopup() { document.getElementById('popup-overlay').style.display = 'none'; }
+
+// ─── CATEGORIES ─────────────────────────────────────────────────────────────
+function buildCatTabs() {
+  const cats = ['All', ...new Set(CHANNELS.map(c => c.category))];
+  const wrap = document.getElementById('cat-tabs');
+  wrap.innerHTML = cats.map(c => `<div class="cat-tab ${c==='All'?'active':''}" onclick="filterCats('${c}',this)">${c}</div>`).join('');
+}
+
+function filterCats(cat, el) {
+  filterCat = cat;
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderChannels();
+}
+
+// ─── CHANNEL LIST (SIDE SCROLL INDIVIDUAL ITEMS) ─────────────────────────────
+function renderChannels() {
+  const list = document.getElementById('channel-list');
+  const filtered = filterCat === 'All' ? CHANNELS : CHANNELS.filter(c => c.category === filterCat);
+
+  list.innerHTML = filtered.map(ch => {
+    const servers = [ch.url, ...ch.alt];
+    const serverBtns = servers.map((url, i) =>
+      `<button class="srv-btn ${currentChannel===ch&&currentServerIdx===i?'active-srv':''}"
+        onclick="playChannel(${ch.id}, ${i}); event.stopPropagation();" id="srv-${ch.id}-${i}">
+        সার্ভার ${i+1}
+      </button>`
+    ).join('');
+    return `
+    <div class="channel-item ${currentChannel&&currentChannel.id===ch.id?'active':''}" id="ch-item-${ch.id}" onclick="playChannel(${ch.id}, 0)">
+      <div class="ch-top">
+        <img class="ch-logo" src="${ch.logo}" alt="${ch.name}" onerror="this.src='https://via.placeholder.com/44?text=TV'">
+        <div class="ch-info">
+          <div class="ch-name">${ch.name}</div>
+          <div class="ch-desc">${ch.description}</div>
+        </div>
+      </div>
+      <div class="ch-badges">
+        <span class="badge badge-cat">${ch.category}</span>
+        ${ch.isPremium ? '<span class="badge badge-premium">HD</span>' : ''}
+      </div>
+      <div class="server-row">${serverBtns}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── PLAY LOGIC ──────────────────────────────────────────────────────────────
+function playChannel(id, serverIdx = 0) {
+  const ch = CHANNELS.find(c => c.id === id);
+  if (!ch) return;
+  currentChannel = ch;
+  currentServerIdx = serverIdx;
+  const servers = [ch.url, ...ch.alt];
+  const url = servers[serverIdx] || servers[0];
+
+  channelNow.textContent = '📺 ' + ch.name + (servers.length > 1 ? ` · সার্ভার ${serverIdx+1}` : '');
+  renderChannels();
+  showLoading(true);
+  hideError();
+  clearAutoRetry();
+
+  if (hls) { hls.destroy(); hls = null; }
+
+  if (Hls.isSupported()) {
+    hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 60 });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { showLoading(false); video.play().catch(()=>{}); });
+    hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) { showLoading(false); tryNextServer(ch); } });
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url;
+    video.addEventListener('loadedmetadata', () => { showLoading(false); video.play(); }, { once: true });
+    video.addEventListener('error', () => { showLoading(false); tryNextServer(ch); }, { once: true });
+  } else {
+    showLoading(false);
+    showError();
+  }
+}
+
+function tryNextServer(ch) {
+  const servers = [ch.url, ...ch.alt];
+  const nextIdx = currentServerIdx + 1;
+  if (nextIdx < servers.length) {
+    markServerError(ch.id, currentServerIdx);
+    autoRetryTimer = setTimeout(() => playChannel(ch.id, nextIdx), 1500);
+  } else {
+    showError();
+  }
+}
+
+function markServerError(chId, srvIdx) {
+  const btn = document.getElementById(`srv-${chId}-${srvIdx}`);
+  if (btn) { btn.classList.add('error-srv'); btn.classList.remove('active-srv'); }
+}
+
+function clearAutoRetry() { if (autoRetryTimer) { clearTimeout(autoRetryTimer); autoRetryTimer = null; } }
+function showLoading(v) { loading.style.display = v ? 'flex' : 'none'; }
+function showError() { errorMsg.classList.add('show'); }
+function hideError() { errorMsg.classList.remove('show'); }
+
+// ─── CONTROLS ────────────────────────────────────────────────────────────────
+function togglePlay() {
+  if (video.paused) { video.play(); playBtn.textContent = '⏸'; }
+  else { video.pause(); playBtn.textContent = '▶'; }
+}
+video.addEventListener('play', () => playBtn.textContent = '⏸');
+video.addEventListener('pause', () => playBtn.textContent = '▶');
+
+function toggleMute() {
+  isMuted = !isMuted;
+  video.muted = isMuted;
+  muteBtn.textContent = isMuted ? '🔇' : '🔊';
+}
+
+function toggleFullscreen() {
+  const ps = document.getElementById('player-section');
+  if (!document.fullscreenElement) {
+    if (ps.requestFullscreen) ps.requestFullscreen();
+    else if (ps.webkitRequestFullscreen) ps.webkitRequestFullscreen();
+    if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('landscape').catch(()=>{}); }
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    if (screen.orientation && screen.orientation.unlock) { screen.orientation.unlock(); }
+  }
+}
+
+// ─── GESTURE HANDLERS ────────────────────────────────────────────────────────
+let touchStartY = 0, touchStartX = 0, activeSide = null;
+const indicator = document.getElementById('indicator');
+const indicatorLabel = document.getElementById('indicator-label');
+const indicatorFill = document.getElementById('indicator-fill');
+let indicatorTimer = null;
+
+function showIndicator(label, pct) {
+  indicatorLabel.textContent = label;
+  indicatorFill.style.width = Math.round(pct * 100) + '%';
+  indicator.classList.add('show');
+  clearTimeout(indicatorTimer);
+  indicatorTimer = setTimeout(() => indicator.classList.remove('show'), 1200);
+}
+
+['gesture-left','gesture-right'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => {
+    touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
+    activeSide = id === 'gesture-left' ? 'brightness' : 'volume';
+  }, { passive: true });
+
+  el.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const dy = touchStartY - e.touches[0].clientY;
+    const delta = dy / 150;
+    if (activeSide === 'volume') {
+      video.volume = Math.max(0, Math.min(1, video.volume + delta));
+      if (video.muted && video.volume > 0) { video.muted = false; isMuted = false; muteBtn.textContent = '🔊'; }
+      showIndicator('🔊 Volume', video.volume);
+    } else {
+      brightness = Math.max(0.1, Math.min(1, brightness + delta));
+      brightnessOverlay.style.opacity = 1 - brightness;
+      showIndicator('☀️ Brightness', brightness);
+    }
+    touchStartY = e.touches[0].clientY;
+  }, { passive: false });
+});
+
+// ─── LOCALSTORAGE CHAT SYSTEM LOGIC ──────────────────────────────────────────
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const chatSendBtn = document.getElementById('chatSendBtn');
+
+const myUser = "User_" + Math.floor(1000 + Math.random() * 9000);
+
+function sendMessage() {
+    const text = chatInput.value.trim();
+    if(text === "") return;
+
+    const msgData = { user: myUser, text: text };
+    
+    let currentChats = JSON.parse(localStorage.getItem('cxofb_chats') || '[]');
+    currentChats.push(msgData);
+    localStorage.setItem('cxofb_chats', JSON.stringify(currentChats));
+
+    renderMessage(msgData);
+    chatInput.value = "";
+}
+
+function renderMessage(data) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = "msg";
+    msgDiv.innerHTML = `<div class="user">${data.user}</div>${data.text}`;
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function loadExistingChats() {
+    let currentChats = JSON.parse(localStorage.getItem('cxofb_chats') || '[]');
+    currentChats.forEach(chat => renderMessage(chat));
+}
+
+chatSendBtn.onclick = sendMessage;
+chatInput.onkeypress = (e) => { if(e.key === 'Enter') sendMessage(); };
+
+window.addEventListener('storage', (e) => {
+    if(e.key === 'cxofb_chats') {
+        const allChats = JSON.parse(e.newValue || '[]');
+        const lastMsg = allChats[allChats.length - 1];
+        if(lastMsg && lastMsg.user !== myUser) {
+            renderMessage(lastMsg);
+        }
+    }
+});
+
+// ─── APPLICATION INIT ────────────────────────────────────────────────────────
+window.onload = function() {
+    buildCatTabs();
+    renderChannels();
+    loadExistingChats();
+    
+    setTimeout(() => playChannel(2, 0), 800);
+};
+</script>
+</body>
+</html>
